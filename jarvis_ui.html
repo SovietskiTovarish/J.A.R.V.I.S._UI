@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>J.A.R.V.I.S — Interface</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #05080b;
+    --panel: #0a1218;
+    --panel-line: rgba(79,217,255,0.18);
+    --cyan: #4fd9ff;
+    --cyan-dim: #1c5b73;
+    --amber: #ffb454;
+    --red: #ff5a4e;
+    --text: #cfeaff;
+    --text-dim: #6f93a6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    height:100%;
+    background: radial-gradient(ellipse at 50% 30%, #0b1620 0%, #050a0d 55%, #020304 100%);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+  }
+  .scanlines{
+    position:fixed; inset:0; pointer-events:none; z-index:50;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    mix-blend-mode: overlay;
+  }
+  .vignette{
+    position:fixed; inset:0; pointer-events:none; z-index:49;
+    box-shadow: inset 0 0 200px 60px rgba(0,0,0,0.75);
+  }
+
+  .app{
+    position:relative;
+    width:100vw; height:100vh;
+    display:grid;
+    grid-template-columns: 300px 1fr 300px;
+    grid-template-rows: 70px 1fr 46px;
+    gap: 14px;
+    padding: 18px 22px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    grid-column: 1 / 4;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom: 1px solid var(--panel-line);
+    padding-bottom: 10px;
+  }
+  .brand{
+    font-family:'Orbitron', sans-serif;
+    font-weight: 700;
+    letter-spacing: 6px;
+    font-size: 20px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(79,217,255,0.6);
+  }
+  .brand span{ color: var(--text-dim); font-size:11px; letter-spacing:3px; display:block; font-family:'Share Tech Mono',monospace; margin-top:2px; text-shadow:none;}
+  .status-cluster{ display:flex; gap:28px; align-items:center; }
+  .status-item{ text-align:right; font-family:'Share Tech Mono', monospace; font-size:11px; color: var(--text-dim); letter-spacing:1px;}
+  .status-item b{ display:block; color: var(--cyan); font-size:15px; font-weight:400; letter-spacing:2px; }
+  #clock{ font-family:'Share Tech Mono',monospace; font-size:22px; color:var(--cyan); letter-spacing:3px; text-shadow:0 0 10px rgba(79,217,255,.5);}
+
+  /* ---------- Panels ---------- */
+  .panel{
+    background: linear-gradient(180deg, rgba(15,30,40,0.35), rgba(6,12,16,0.35));
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+    padding: 14px 16px;
+    position: relative;
+    overflow:hidden;
+  }
+  .panel::before{
+    content:'';
+    position:absolute; top:0; left:0; width:22px; height:22px;
+    border-top:2px solid var(--cyan); border-left:2px solid var(--cyan);
+    opacity:.7;
+  }
+  .panel::after{
+    content:'';
+    position:absolute; bottom:0; right:0; width:22px; height:22px;
+    border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan);
+    opacity:.7;
+  }
+  .panel h3{
+    font-family:'Orbitron',sans-serif; font-size:12px; letter-spacing:3px;
+    color: var(--cyan); font-weight:500; margin-bottom:12px;
+    padding-bottom:8px; border-bottom:1px solid var(--panel-line);
+  }
+
+  /* ---------- Left column ---------- */
+  .left-col{ display:flex; flex-direction:column; gap:14px; }
+
+  .metric{ margin-bottom:14px; }
+  .metric-label{ display:flex; justify-content:space-between; font-size:11px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-bottom:5px; letter-spacing:1px;}
+  .metric-label b{ color: var(--text); font-weight:400; }
+  .bar{ height:6px; background: rgba(79,217,255,0.08); border-radius:2px; overflow:hidden; }
+  .bar i{ display:block; height:100%; background: linear-gradient(90deg, var(--cyan-dim), var(--cyan)); box-shadow:0 0 8px var(--cyan); border-radius:2px; }
+
+  .waveform{ width:100%; height:60px; display:block; margin-top:6px;}
+
+  .log-list{ font-family:'Share Tech Mono',monospace; font-size:11px; line-height:1.9; color: var(--text-dim); }
+  .log-list li{ list-style:none; display:flex; gap:8px; }
+  .log-list .t{ color: var(--cyan-dim); }
+  .log-list .msg{ color: var(--text); }
+
+  /* ---------- Center: Arc core ---------- */
+  .center-col{ position:relative; display:flex; align-items:center; justify-content:center; }
+  .core-wrap{ position:relative; width: 460px; height:460px; display:flex; align-items:center; justify-content:center; }
+
+  .ring{ position:absolute; border-radius:50%; border:1px solid var(--panel-line); }
+  .ring.r1{ width:460px; height:460px; border-color: rgba(79,217,255,0.15); animation: spin 60s linear infinite; }
+  .ring.r2{ width:390px; height:390px; border: 1px dashed rgba(79,217,255,0.25); animation: spin-rev 40s linear infinite; }
+  .ring.r3{ width:320px; height:320px; border: 1px solid rgba(79,217,255,0.35); }
+  .ring.r3::before, .ring.r3::after{
+    content:''; position:absolute; width:10px; height:10px; background:var(--cyan); border-radius:50%;
+    box-shadow:0 0 10px var(--cyan);
+  }
+  .ring.r3::before{ top:-5px; left:calc(50% - 5px); }
+  .ring.r3::after{ bottom:-5px; left:calc(50% - 5px); }
+
+  .tick-ring{ position:absolute; width:460px; height:460px; animation: spin 90s linear infinite; }
+
+  @keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+  @keyframes spin-rev{ from{transform:rotate(0)} to{transform:rotate(-360deg)} }
+
+  .core{
+    width: 210px; height:210px; border-radius:50%;
+    background: radial-gradient(circle at 50% 45%, #0d2a35 0%, #061418 60%, #020506 100%);
+    border: 2px solid rgba(79,217,255,0.5);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 60px rgba(79,217,255,0.25), inset 0 0 40px rgba(79,217,255,0.15);
+    position:relative;
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ box-shadow: 0 0 60px rgba(79,217,255,0.25), inset 0 0 40px rgba(79,217,255,0.15); }
+    50%{ box-shadow: 0 0 90px rgba(79,217,255,0.45), inset 0 0 60px rgba(79,217,255,0.3); }
+  }
+  .core-inner{
+    width:130px; height:130px; border-radius:50%;
+    background: radial-gradient(circle, rgba(79,217,255,0.9) 0%, rgba(79,217,255,0.25) 45%, transparent 75%);
+    display:flex; align-items:center; justify-content:center;
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  .core-label{
+    font-family:'Orbitron',sans-serif; font-size:13px; letter-spacing:2px; color:#eafcff;
+    text-shadow: 0 0 14px var(--cyan);
+  }
+
+  .sweep{
+    position:absolute; width:320px; height:320px; border-radius:50%;
+    background: conic-gradient(from 0deg, rgba(79,217,255,0.35), transparent 35%);
+    animation: spin 4s linear infinite;
+    mix-blend-mode: screen;
+    opacity:.6;
+  }
+
+  .orbit-tag{
+    position:absolute; font-family:'Share Tech Mono',monospace; font-size:10px; color: var(--cyan-dim); letter-spacing:2px;
+  }
+  .orbit-tag.n{ top: 4px; left:50%; transform:translateX(-50%); }
+  .orbit-tag.e{ right: 4px; top:50%; transform:translateY(-50%); }
+  .orbit-tag.s{ bottom: 4px; left:50%; transform:translateX(-50%); }
+  .orbit-tag.w{ left: 4px; top:50%; transform:translateY(-50%); }
+
+  /* Voice input bar under core */
+  .voice-bar{
+    position:absolute; bottom: 8px; left:50%; transform:translateX(-50%);
+    width: 420px; display:flex; align-items:center; gap:10px;
+    background: rgba(10,20,26,0.7); border:1px solid var(--panel-line); border-radius: 30px;
+    padding: 8px 18px;
+  }
+  .voice-bar input{
+    flex:1; background:transparent; border:none; outline:none; color:var(--text);
+    font-family:'Share Tech Mono',monospace; font-size:13px; letter-spacing:1px;
+  }
+  .voice-bar input::placeholder{ color: var(--text-dim); }
+  .mic-dot{ width:10px; height:10px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ---------- Right column ---------- */
+  .right-col{ display:flex; flex-direction:column; gap:14px; }
+
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-tile{ border:1px solid var(--panel-line); border-radius:3px; padding:10px; text-align:center; }
+  .stat-tile .val{ font-family:'Orbitron',sans-serif; font-size:20px; color:var(--cyan); text-shadow:0 0 10px rgba(79,217,255,.4); }
+  .stat-tile .lbl{ font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--text-dim); letter-spacing:2px; margin-top:4px;}
+
+  .module-row{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid rgba(79,217,255,0.08); font-size:13px;}
+  .module-row:last-child{ border-bottom:none; }
+  .module-row .dot{ width:7px; height:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); margin-right:8px; display:inline-block;}
+  .module-row.warn .dot{ background:var(--amber); box-shadow:0 0 6px var(--amber); }
+
+  /* ---------- Bottom bar ---------- */
+  .bottombar{
+    grid-column: 1 / 4;
+    display:flex; align-items:center; justify-content:space-between;
+    border-top:1px solid var(--panel-line);
+    padding-top: 8px;
+    font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:2px;
+  }
+  .marquee{ overflow:hidden; white-space:nowrap; flex:1; margin: 0 20px; }
+  .marquee span{ display:inline-block; padding-left:100%; animation: marquee 22s linear infinite; }
+  @keyframes marquee{ from{transform:translateX(0)} to{transform:translateX(-100%)} }
+
+  @media (max-width: 980px){
+    .app{ grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; }
+    .left-col, .right-col{ flex-direction:row; flex-wrap:wrap; }
+    .core-wrap{ transform:scale(0.75); }
+  }
+</style>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">J.A.R.V.I.S<span>JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
+      <div class="status-cluster">
+        <div class="status-item">SYSTEM<b>ONLINE</b></div>
+        <div class="status-item">SECURITY<b>NOMINAL</b></div>
+        <div id="clock">00:00:00</div>
+      </div>
+    </div>
+
+    <!-- LEFT -->
+    <div class="left-col">
+      <div class="panel">
+        <h3>SYSTEM DIAGNOSTICS</h3>
+        <div class="metric">
+          <div class="metric-label"><span>CORE TEMP</span><b>41.2°C</b></div>
+          <div class="bar"><i style="width:46%"></i></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><span>POWER OUTPUT</span><b>87%</b></div>
+          <div class="bar"><i style="width:87%"></i></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><span>NEURAL LOAD</span><b>63%</b></div>
+          <div class="bar"><i style="width:63%"></i></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><span>NETWORK</span><b>SECURE</b></div>
+          <div class="bar"><i style="width:98%"></i></div>
+        </div>
+        <canvas id="wave" class="waveform"></canvas>
+      </div>
+
+      <div class="panel" style="flex:1;">
+        <h3>ACTIVITY LOG</h3>
+        <ul class="log-list" id="log">
+          <li><span class="t">06:41:02</span><span class="msg">Perimeter scan complete</span></li>
+          <li><span class="t">06:40:37</span><span class="msg">Voice signature verified</span></li>
+          <li><span class="t">06:39:58</span><span class="msg">Suit diagnostics: nominal</span></li>
+          <li><span class="t">06:38:14</span><span class="msg">Encrypted uplink established</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center-col">
+      <div class="core-wrap">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="sweep"></div>
+        <div class="ring r3"></div>
+        <div class="orbit-tag n">NORTH · 000</div>
+        <div class="orbit-tag e">090 · EAST</div>
+        <div class="orbit-tag s">SOUTH · 180</div>
+        <div class="orbit-tag w">270 · WEST</div>
+        <div class="core">
+          <div class="core-inner">
+            <div class="core-label">STANDBY</div>
+          </div>
+        </div>
+        <div class="voice-bar">
+          <div class="mic-dot"></div>
+          <input type="text" placeholder="Awaiting command, sir..." />
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-col">
+      <div class="panel">
+        <h3>VITALS</h3>
+        <div class="grid-2">
+          <div class="stat-tile"><div class="val">72</div><div class="lbl">BPM</div></div>
+          <div class="stat-tile"><div class="val">98%</div><div class="lbl">O2 SAT</div></div>
+          <div class="stat-tile"><div class="val">36.6</div><div class="lbl">TEMP °C</div></div>
+          <div class="stat-tile"><div class="val">A+</div><div class="lbl">STATUS</div></div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1;">
+        <h3>ACTIVE MODULES</h3>
+        <div class="module-row"><span><span class="dot"></span>Repulsor Array</span><span>ARMED</span></div>
+        <div class="module-row"><span><span class="dot"></span>Flight Stabilizers</span><span>ONLINE</span></div>
+        <div class="module-row warn"><span><span class="dot"></span>Targeting System</span><span>STANDBY</span></div>
+        <div class="module-row"><span><span class="dot"></span>Comms Uplink</span><span>ENCRYPTED</span></div>
+        <div class="module-row"><span><span class="dot"></span>HUD Rendering</span><span>ACTIVE</span></div>
+        <div class="module-row warn"><span><span class="dot"></span>Weather Sync</span><span>SYNCING</span></div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <div>LAT 40.7128°N / LON 74.0060°W</div>
+      <div class="marquee"><span>ALL SYSTEMS NOMINAL &nbsp;·&nbsp; ARC REACTOR STABLE &nbsp;·&nbsp; NO THREATS DETECTED &nbsp;·&nbsp; STARK INDUSTRIES SECURE NETWORK &nbsp;·&nbsp; AWAITING VOICE COMMAND &nbsp;·&nbsp;</span></div>
+      <div>MARK LII</div>
+    </div>
+  </div>
+
+<script>
+  function tick(){
+    const el = document.getElementById('clock');
+    const d = new Date();
+    el.textContent = d.toLocaleTimeString('en-GB');
+  }
+  tick(); setInterval(tick, 1000);
+
+  // waveform
+  const canvas = document.getElementById('wave');
+  const ctx = canvas.getContext('2d');
+  function resize(){
+    canvas.width = canvas.clientWidth * devicePixelRatio;
+    canvas.height = canvas.clientHeight * devicePixelRatio;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  function draw(){
+    requestAnimationFrame(draw);
+    t += 0.05;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = 'rgba(79,217,255,0.85)';
+    ctx.lineWidth = 2 * devicePixelRatio;
+    ctx.beginPath();
+    for(let x=0; x<w; x++){
+      const p = x / w * 20;
+      const y = h/2 + Math.sin(p + t) * (h*0.28) * Math.sin(t*0.6) + Math.sin(p*2.3 + t*1.7) * (h*0.12);
+      if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  draw();
+
+  // fake log ticking
+  const logs = [
+    "Recalibrating sensor array",
+    "Satellite handshake confirmed",
+    "Firewall integrity: 100%",
+    "Biometric scan passed",
+    "Thermal signature logged",
+    "External uplink pinged",
+    "Gyroscope drift corrected"
+  ];
+  const logList = document.getElementById('log');
+  setInterval(()=>{
+    const now = new Date().toLocaleTimeString('en-GB');
+    const msg = logs[Math.floor(Math.random()*logs.length)];
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="t">${now}</span><span class="msg">${msg}</span>`;
+    logList.prepend(li);
+    if(logList.children.length > 6) logList.removeChild(logList.lastChild);
+  }, 4200);
+</script>
+</body>
+</html>
